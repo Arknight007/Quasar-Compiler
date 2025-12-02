@@ -33,6 +33,7 @@ The Quasar Compiler is a comprehensive implementation of modern compiler theory,
 ## The Quasar Language
 
 Quasar is a small, statically-typed procedural language with syntax familiar to C, Java, and JavaScript developers. It emphasizes clarity and simplicity while maintaining robust type safety.
+
 ### Language Features
 
 | Category | Feature | Syntax & Description |
@@ -50,7 +51,9 @@ Quasar is a small, statically-typed procedural language with syntax familiar to 
 | | Loops | `for` and `while` loops |
 | | Loop Control | `break` and `continue` statements |
 | **Built-in Functions** | Output | `print "Hello, World!";` |
-| | Program Exit | `return` statement with integer exit code |## Sample Programs
+| | Program Exit | `return` statement with integer exit code |
+
+## Sample Programs
 
 ### Example 1: for Loop with break
 
@@ -135,43 +138,45 @@ Annotated AST → [ICG] → TAC → [Code Generator] → Assembly
 
 ### Build Instructions
 
-Execute the following commands in the project's root directory:
+Execute the following commands in the `Compiler-Src` directory:
 
 #### Step 1: Generate Parser and Scanner
 
 ```bash
 bison -dy parser.y
-```
- ```ssh
 flex scanner.l
 ```
 
 #### Step 2: Build the Quasar Compiler
 
 ```bash
-gcc y.tab.c lex.yy.c symtab.c semantic.c ast_printer.c icg.c codegen.c
+gcc y.tab.c lex.yy.c symtab.c semantic.c ast_printer.c icg.c codegen.c -o compiler
 ```
 
-This produces `a.exe` (the Quasar compiler executable).
+This produces `compiler` (or `compiler.exe` on Windows).
 
 #### Step 3: Compile a Quasar Program
 
+Create a file named `input.lang` with your Quasar code (see Sample Programs above).
+
 ```bash
-./a.exe
+./compiler
 ```
 
 This reads `input.lang` and generates `output.s` (assembly file).
 
 #### Step 4: Build the Final Executable
 
+Compile the generated assembly code along with the C runtime wrapper (`main.c`).
+
 ```bash
-gcc -m32 -o final_program.exe main.c output.s
+gcc -m32 -o final_program main.c output.s
 ```
 
 #### Step 5: Run Your Program
 
 ```bash
-./final_program.exe
+./final_program
 ```
 
 ## Project Structure
@@ -198,6 +203,11 @@ sequenceDiagram
     CG->>O: Produce .asm File
 ```
 
+## Documentation
+
+The codebase is fully documented.
+- **Compiler Source**: Located in `Compiler-Src/`. Each `.c` and `.h` file contains detailed Doxygen-style comments explaining functions, structs, and enums.
+- **IDE Wrapper**: Located in `IDE-Wrapper/`. The `script.js` file contains JSDoc comments explaining the frontend logic.
 
 ## Contributing
 
@@ -254,7 +264,6 @@ git push origin feature/MyNewFeature
 #### 7. Open a Pull Request
 
 Navigate to the original repository and click "New Pull Request". Provide a clear description of your changes and submit the pull request for review.
-
 
 ## License
 
