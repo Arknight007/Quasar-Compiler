@@ -1,18 +1,35 @@
 %{
+/**
+ * @file scanner.l
+ * @brief Lexical analyzer definition for the Quasar language.
+ *
+ * This file contains the Flex specifications for tokenizing the Quasar source code.
+ * It defines patterns for keywords, identifiers, literals, and operators.
+ */
+
 #include <stdio.h>
 #include <string.h>
-#include "y.tab.h" 
+#include "y.tab.h"
+
+/**
+ * @brief Tracks the current line number for error reporting.
+ */
 int lineno = 1;
 %}
+
 %option noyywrap
+
 digit       [0-9]
 letter      [A-Za-z]
 identifier  {letter}({letter}|{digit}|_)*
 exponent    [eE][+-]?{digit}+
+
 %%
+
 [ \t]+      ;
 \n          { lineno++; }
 "//".* ;
+
 "print"     { return PRINT; }
 "let"       { return LET; }
 "const"     { return CONST; }
@@ -26,18 +43,24 @@ exponent    [eE][+-]?{digit}+
 "break"     { return BREAK; }
 "continue"  { return CONTINUE; }
 "return"    { return RETURN; }
+
 "true"      { yylval.bool_val = 1; return BOOL_LIT; }
 "false"     { yylval.bool_val = 0; return BOOL_LIT; }
+
 \"[^"\n]*\" {
-    yytext[strlen(yytext) - 1] = '\0'; 
+    yytext[strlen(yytext) - 1] = '\0';
     yylval.str_val = strdup(yytext + 1);
     return STRING_LITERAL;
 }
+
 {digit}+\.{digit}*({exponent})?   { yylval.dub_val = atof(yytext); return DUB_LIT; }
 \.{digit}+({exponent})?           { yylval.dub_val = atof(yytext); return DUB_LIT; }
 {digit}+{exponent}                { yylval.dub_val = atof(yytext); return DUB_LIT; }
+
 {digit}+    { yylval.int_val = atoi(yytext); return INT_LIT; }
+
 {identifier} { yylval.str_val = strdup(yytext); return IDENTIFIER; }
+
 "+="        { return ADD_ASSIGN; }
 "-="        { return SUB_ASSIGN; }
 "*="        { return MUL_ASSIGN; }
@@ -51,6 +74,7 @@ exponent    [eE][+-]?{digit}+
 ">="        { return GTE; }
 "++"        { return INC; }
 "--"        { return DEC; }
+
 ";"         { return ';'; }
 ":"         { return ':'; }
 ","         { return ','; }
@@ -67,5 +91,7 @@ exponent    [eE][+-]?{digit}+
 "/"         { return '/'; }
 "%"         { return '%'; }
 "!"         { return '!'; }
+
 .           { printf("Lexical Error on line %d: Unexpected character '%s'\n", lineno, yytext); }
+
 %%
