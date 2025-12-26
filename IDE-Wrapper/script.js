@@ -1,5 +1,18 @@
+/**
+ * @file script.js
+ * @brief Handles the frontend logic for the Quasar Compiler IDE.
+ *
+ * This script manages the web-based IDE interface, including the file explorer,
+ * code editor, terminal simulation, and sidebar navigation. It simulates
+ * the compilation and execution process of the Quasar language in the browser.
+ */
+
 document.addEventListener('DOMContentLoaded', () => {
-    // --- PROJECT FILES (sample placeholders) ---
+    /**
+     * @constant {Object} projectFiles
+     * @description Contains the source code for the project files to be displayed in the IDE.
+     * Organized by category: 'C Source', 'Headers', and 'Assembly'.
+     */
     const projectFiles = {
       'C Source': {
         'scanner.l': `// scanner.l\n// sample scanner content\n`,
@@ -23,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'input.lang': `// Test Case: simple flow\nprint "Running Test...";\nconst user_age = 21;\nconst required_age = 18;\nlet access_code = 0;\nif (user_age >= required_age) {\n  print "Access Granted.";\n  access_code = 1;\n} else {\n  print "Access Denied.";\n  access_code = -1;\n}\nreturn access_code;`
       }
     };
-  
+
     // --- DOM references ---
     const codeEditor = document.getElementById('code-editor');
     const editorTab = document.getElementById('editor-tab');
@@ -33,20 +46,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.getElementById('sidebar');
     const sidebarToggle = document.getElementById('sidebar-toggle');
     const resizer = document.getElementById('resizer');
-    const footer = document.querySelector('footer');
-  
+
+    /**
+     * @type {Object} activeFile
+     * @property {string} category - The category of the currently active file.
+     * @property {string} name - The name of the currently active file.
+     * @description Tracks the currently open file in the editor.
+     */
     let activeFile = { category: 'Assembly', name: 'input.lang' };
+
+    /**
+     * @type {boolean} isCompiling
+     * @description Flag to prevent concurrent compilation requests.
+     */
     let isCompiling = false;
-  
-    // helper to pick icons
+
+    /**
+     * @function getFileIcon
+     * @description Returns the FontAwesome icon class string based on the file extension.
+     * @param {string} filename - The name of the file.
+     * @returns {string} The CSS class for the icon.
+     */
     const getFileIcon = (filename) => {
       if (/\.(c|y|l)$/i.test(filename)) return 'fas fa-code icon-c';
       if (/\.h$/i.test(filename)) return 'fas fa-heading icon-h';
       if (/\.lang$/i.test(filename)) return 'fas fa-file-code icon-lang';
       return 'fas fa-file-alt';
     };
-  
-    // populate files
+
+    /**
+     * @function populateFileExplorer
+     * @description Populates the sidebar file explorer with files from `projectFiles`.
+     */
     const populateFileExplorer = () => {
       const fileGroupElements = {
         'c-source': document.getElementById('c-source-files'),
@@ -54,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'assembly': document.getElementById('assembly-files')
       };
       const categoryMap = { 'C Source': 'c-source', 'Headers': 'headers', 'Assembly': 'assembly' };
-  
+
       for (const categoryName in projectFiles) {
         const categoryId = categoryMap[categoryName];
         const fileList = fileGroupElements[categoryId];
@@ -73,8 +104,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     };
-  
-    // render editor
+
+    /**
+     * @function renderEditor
+     * @description Displays the content of the currently active file in the editor.
+     * Disables editing for non-user files (only input.lang is editable).
+     */
     const renderEditor = () => {
       editorTab.innerHTML = `<i class="${getFileIcon(activeFile.name)}"></i> ${activeFile.name}`;
       const content = projectFiles[activeFile.category] && projectFiles[activeFile.category][activeFile.name];
@@ -86,8 +121,15 @@ document.addEventListener('DOMContentLoaded', () => {
         li.classList.toggle('active', match);
       });
     };
-  
-    // terminal typing helper
+
+    /**
+     * @function typeLine
+     * @description Simulates typing a line of text into the terminal with a delay.
+     * @param {string} text - The text to display.
+     * @param {string} [style=''] - CSS class to apply to the line.
+     * @param {number} [delay=30] - Delay in milliseconds before showing the line.
+     * @returns {Promise<void>} A promise that resolves when the line is typed.
+     */
     const typeLine = (text, style = '', delay = 30) => {
       return new Promise(resolve => {
         setTimeout(() => {
@@ -100,8 +142,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }, delay);
       });
     };
-  
-    // simple program simulator
+
+    /**
+     * @function simulateProgramExecution
+     * @description Simple interpreter to simulate running the Quasar code in `input.lang`.
+     * It supports basic variable declarations, arithmetic, if-else logic, and printing.
+     * @param {string} code - The source code to execute.
+     * @returns {string[]} An array of output strings produced by the program.
+     */
     const simulateProgramExecution = (code) => {
       const output = [];
       try {
@@ -146,8 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return ["Error during simulation. Check input.lang syntax."];
       }
     };
-  
-    // compile/run simulation
+
+    /**
+     * @function handleCompile
+     * @description Orchestrates the compilation simulation process when the "Compile & Run" button is clicked.
+     * It updates the terminal with build steps and the program output.
+     */
     const handleCompile = async () => {
       if (isCompiling) return;
       isCompiling = true;
@@ -156,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // save current editor state
       if (!projectFiles[activeFile.category]) projectFiles[activeFile.category] = {};
       projectFiles[activeFile.category][activeFile.name] = codeEditor.value;
-  
+
       terminal.innerHTML = '';
       await typeLine('bison -dy parser.y', 'command', 120);
       await typeLine('flex scanner.l', 'command', 100);
@@ -166,19 +218,19 @@ document.addEventListener('DOMContentLoaded', () => {
       await typeLine('Assembly code generated in output.s', 'output-success', 60);
       await typeLine('gcc -o final_program.exe main.c output.s', 'command', 150);
       await typeLine('final_program.exe', 'command', 80);
-  
+
       const programOutput = simulateProgramExecution(codeEditor.value);
       for (const line of programOutput) {
         await typeLine(line, 'program-output', 60);
       }
-  
+
       if (statusText) statusText.textContent = 'Run finished successfully';
       isCompiling = false;
       compileBtn.disabled = false;
     };
-  
+
     // --- UI wiring fixes ---
-  
+
     // Sidebar toggle: store/restore prev width to avoid inline-style conflicts
     sidebarToggle.addEventListener('click', () => {
       const isCollapsed = sidebar.classList.contains('collapsed');
@@ -206,14 +258,14 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarToggle.setAttribute('aria-expanded', 'true');
       }
     });
-  
+
     // Category toggles
     document.querySelectorAll('.category-header').forEach(header => {
       // set initial aria-expanded
       header.setAttribute('role', 'button');
       header.setAttribute('tabindex', '0');
       header.setAttribute('aria-expanded', 'true');
-  
+
       const onToggle = () => {
         header.classList.toggle('collapsed');
         const listId = header.dataset.category + '-files';
@@ -222,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const collapsed = list.classList.toggle('collapsed');
         header.setAttribute('aria-expanded', String(!collapsed));
       };
-  
+
       header.addEventListener('click', onToggle);
       header.addEventListener('keypress', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -231,13 +283,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     });
-  
+
     // Sidebar resizer: update saved prevWidth on mouseup so toggle can restore it
     (() => {
       let dragging = false;
       let startX = 0;
       let startWidth = 0;
-  
+
       resizer.addEventListener('mousedown', (e) => {
         dragging = true;
         startX = e.clientX;
@@ -245,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.cursor = 'col-resize';
         document.body.style.userSelect = 'none';
       });
-  
+
       document.addEventListener('mousemove', (e) => {
         if (!dragging) return;
         const dx = e.clientX - startX;
@@ -256,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
           sidebar.style.width = `${newWidth}px`;
         }
       });
-  
+
       document.addEventListener('mouseup', () => {
         if (!dragging) return;
         dragging = false;
@@ -265,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
       });
-  
+
       // touch support
       resizer.addEventListener('touchstart', (e) => {
         dragging = true;
@@ -290,23 +342,23 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.userSelect = '';
       });
     })();
-  
+
     // Terminal resizer: create a visible grabber and implement vertical drag
     (() => {
       // Insert grabber between terminal-header and terminal-body
       const terminalHeader = document.querySelector('.terminal-header');
       if (!terminalHeader || !terminal) return;
-  
+
       // create grabber element
       const grabber = document.createElement('div');
       grabber.className = 'terminal-grabber';
       // place after header
       terminalHeader.insertAdjacentElement('afterend', grabber);
-  
+
       let dragging = false;
       let startY = 0;
       let startHeight = 0;
-  
+
       const startDrag = (clientY) => {
         dragging = true;
         startY = clientY;
@@ -315,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.cursor = 'row-resize';
         document.body.style.userSelect = 'none';
       };
-  
+
       const duringDrag = (clientY) => {
         if (!dragging) return;
         const dy = startY - clientY;
@@ -326,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const clamped = Math.max(minH, Math.min(maxH, newHeight));
         terminal.style.height = clamped + 'px';
       };
-  
+
       const stopDrag = () => {
         if (!dragging) return;
         dragging = false;
@@ -336,32 +388,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const final = terminal.getBoundingClientRect().height;
         terminal.style.height = Math.max(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-min')) || 100, Math.min(Math.round(window.innerHeight * 0.7), final)) + 'px';
       };
-  
+
       grabber.addEventListener('mousedown', (e) => { e.preventDefault(); startDrag(e.clientY); });
       document.addEventListener('mousemove', (e) => { duringDrag(e.clientY); });
       document.addEventListener('mouseup', () => { stopDrag(); });
-  
+
       // touch support
       grabber.addEventListener('touchstart', (e) => { startDrag(e.touches[0].clientY); });
       document.addEventListener('touchmove', (e) => { if (e.touches && e.touches[0]) duringDrag(e.touches[0].clientY); });
       document.addEventListener('touchend', () => { stopDrag(); });
     })();
-  
+
     // compile wiring
     compileBtn.addEventListener('click', handleCompile);
-  
+
     // keep projectFiles in sync on textarea input
     codeEditor.addEventListener('input', () => {
       if (activeFile && projectFiles[activeFile.category]) {
         projectFiles[activeFile.category][activeFile.name] = codeEditor.value;
       }
     });
-  
+
     // initial population & render
     populateFileExplorer();
     renderEditor();
-  
+
     // set initial aria state for sidebar button
     sidebarToggle.setAttribute('aria-expanded', sidebar.classList.contains('collapsed') ? 'false' : 'true');
   });
-  
